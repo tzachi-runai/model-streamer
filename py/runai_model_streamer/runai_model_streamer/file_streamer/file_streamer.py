@@ -269,7 +269,8 @@ class FileStreamer:
         # True when the resolved credentials carry at least one value (else there is nothing to set)
         c = self.s3_credentials
         return c is not None and any(
-            v is not None for v in (c.access_key_id, c.secret_access_key, c.session_token, c.region_name, c.endpoint)
+            v is not None for v in (c.access_key_id, c.secret_access_key, c.session_token, c.region_name, c.endpoint,
+                                    getattr(c, "use_virtual_addressing", None))
         )
 
 

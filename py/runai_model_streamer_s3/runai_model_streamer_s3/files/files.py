@@ -12,9 +12,15 @@ from pathlib import Path
 import posixpath
 
 
-def _build_client_config() -> Optional[Config]:
+def _build_client_config(credentials: Optional[S3Credentials] = None) -> Optional[Config]:
     config_kwargs = {}
-    if os.getenv("RUNAI_STREAMER_S3_USE_VIRTUAL_ADDRESSING", "1") == "0":
+    # The addressing style in the credentials wins and is always set explicitly: with a custom endpoint
+    # botocore sends path-style requests unless it is told "virtual". Without it the environment variable
+    # decides, as before.
+    use_virtual_addressing = getattr(credentials, "use_virtual_addressing", None)
+    if use_virtual_addressing is not None:
+        config_kwargs["s3"] = {"addressing_style": "virtual" if use_virtual_addressing else "path"}
+    elif os.getenv("RUNAI_STREAMER_S3_USE_VIRTUAL_ADDRESSING", "1") == "0":
         config_kwargs["s3"] = {"addressing_style": "path"}
     if os.getenv(RUNAI_STREAMER_S3_UNSIGNED_ENV_VAR, "0") == "1":
         config_kwargs["signature_version"] = UNSIGNED
@@ -52,7 +58,7 @@ def _explicit_client_kwargs(credentials: Optional[S3Credentials]) -> dict:
 
 def _build_s3_client(credentials: Optional[S3Credentials]):
     session, _ = get_credentials(credentials)
-    client_config = _build_client_config()
+    client_config = _build_client_config(credentials)
     endpoint_url = _endpoint_url(credentials)
     if session is None:
         return boto3.client("s3", config=client_config, endpoint_url=endpoint_url,

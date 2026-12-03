@@ -37,12 +37,14 @@ def _credentials_param_arrays(s3_credentials: Optional[S3Credentials]):
     # runai_set_credentials. Only set fields are included; keys are the plugin's canonical config-param names.
     items = []
     if s3_credentials is not None:
+        use_virtual_addressing = getattr(s3_credentials, "use_virtual_addressing", None)
         for key, value in (
             ("access_key_id", s3_credentials.access_key_id),
             ("secret_access_key", s3_credentials.secret_access_key),
             ("session_token", s3_credentials.session_token),
             ("region", s3_credentials.region_name),
             ("endpoint", s3_credentials.endpoint),
+            ("use_virtual_addressing", None if use_virtual_addressing is None else ("1" if use_virtual_addressing else "0")),
         ):
             if value is not None:
                 items.append((key, value))

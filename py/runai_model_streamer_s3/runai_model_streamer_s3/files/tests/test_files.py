@@ -69,6 +69,21 @@ class TestBuildClientConfig(unittest.TestCase):
         self.assertNotEqual(sig, UNSIGNED)
 
 
+    def test_addressing_style_from_credentials_overrides_environment(self):
+        def addressing_style(config):
+            return (config.s3 or {}).get("addressing_style") if config else None
+
+        for env_value in ("0", "1"):
+            with patch.dict(os.environ, {"RUNAI_STREAMER_S3_USE_VIRTUAL_ADDRESSING": env_value}):
+                from_env = "path" if env_value == "0" else None
+                self.assertEqual(addressing_style(files._build_client_config()), from_env)
+                self.assertEqual(addressing_style(files._build_client_config(files.S3Credentials())), from_env)
+                self.assertEqual(addressing_style(files._build_client_config(
+                    files.S3Credentials(use_virtual_addressing=False))), "path")
+                self.assertEqual(addressing_style(files._build_client_config(
+                    files.S3Credentials(use_virtual_addressing=True))), "virtual")
+
+
 class TestBuildS3Client(unittest.TestCase):
     @patch("runai_model_streamer_s3.files.files._build_client_config")
     @patch("runai_model_streamer_s3.files.files.boto3")

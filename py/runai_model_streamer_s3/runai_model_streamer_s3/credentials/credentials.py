@@ -17,13 +17,17 @@ class S3Credentials:
         secret_access_key: Optional[str] = None,
         session_token: Optional[str] = None,
         region_name: Optional[str] = None,
-        endpoint: Optional[str] = None
+        endpoint: Optional[str] = None,
+        use_virtual_addressing: Optional[bool] = None
     ):
         self.access_key_id = access_key_id
         self.secret_access_key = secret_access_key
         self.session_token = session_token
         self.region_name = region_name
         self.endpoint = endpoint
+        # True for virtual-hosted requests, False for path-style requests. None leaves the choice to
+        # RUNAI_STREAMER_S3_USE_VIRTUAL_ADDRESSING.
+        self.use_virtual_addressing = use_virtual_addressing
 
 def get_credentials(credentials: Optional[S3Credentials] = None) -> Tuple[Optional[boto3.Session], S3Credentials]:
     """
@@ -68,6 +72,7 @@ def get_credentials(credentials: Optional[S3Credentials] = None) -> Tuple[Option
         session_token=frozen_creds.token if frozen_creds else None,
         region_name=session.region_name,
         endpoint=credentials.endpoint if credentials else None,
+        use_virtual_addressing=getattr(credentials, "use_virtual_addressing", None),
     )
 
     return session, new_credentials
